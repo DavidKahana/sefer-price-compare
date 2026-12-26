@@ -1,10 +1,36 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
 
 const CHIPS = ["משנה ברורה", "סט ש״ס", "סידור", "פניני הלכה", "חומש מקראות גדולות", "ליקוטי מוהר״ן", "שו״ע", "תהילים"];
 const STORES = ["יפה נוף פלדהיים", "לומדים", "ספריית דרך חיים", "קודשבוק", "המרכז לספרי קודש", "ספרי קודש", "החנות המרכזית", "ספריית ברסלב", "קודש־לי", "ארטסקרול ישראל", "דברי שיר", "זול ספר"];
 const fmt = (n) => "₪" + (Number.isInteger(n) ? n.toLocaleString("he-IL") : n.toFixed(2));
+const WATCH_KEY = "sefer-watchlist-v1";
+function loadWatch() {
+  try {
+    const hash = location.hash.match(/watch=([A-Za-z0-9+/=]+)/);
+    if (hash) return JSON.parse(decodeURIComponent(escape(atob(hash[1]))));
+    return JSON.parse(localStorage.getItem(WATCH_KEY) || "[]");
+  } catch { return []; }
+}
+function groupEditions(offers) {
+  const map = new Map();
+  for (const o of offers) {
+    const key = o.editionKey || o.title;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(o);
+  }
+  return [...map.entries()].map(([key, list]) => {
+    const sorted = [...list].sort((a, b) => (a.total ?? a.price) - (b.total ?? b.price));
+    const prices = list.map((o) => o.price);
+    return {
+      key, offers: sorted, best: sorted[0],
+      title: sorted[0].title, label: sorted[0].editionLabel,
+      stores: new Set(list.map((o) => o.store)).size,
+      saving: list.length > 1 ? Math.max(...prices) - Math.min(...prices) : 0,
+    };
+  }).sort((a, b) => (a.best.total ?? a.best.price) - (b.best.total ?? b.best.price));
+}
 
 function BookImg({ src }) {
   const [ok, setOk] = useState(Boolean(src));
@@ -43,6 +69,68 @@ function App() {
   const [sort, setSort] = useState("price");
   const [searchedAt, setSearchedAt] = useState(null);
   const resultsRef = useRef(null);
+  const fileRef = useRef(null);
+  const [view, setView] = useState("grouped");
+  const [watch, setWatch] = useState(loadWatch);
+  const [deals, setDeals] = useState(null);
+  const [ocr, setOcr] = useState("");
+  const [ocrText, setOcrText] = useState("");
+  const [shareMsg, setShareMsg] = useState("");
+
+  useEffect(() => { try { localStorage.setItem(WATCH_KEY, JSON.stringify(watch)); } catch {} }, [watch]);
+  useEffect(() => {
+    fetch("/api/deals").then((r) => r.json()).then(setDeals).catch(() => setDeals({ deals: [] }));
+  }, []);
+  // Re-check watched prices on open; notify only while the site is open (no server/account).
+  useEffect(() => {
+    if (!watch.length) return;
+    let cancelled = false;
+    (async () => {
+      const updated = [...watch];
+      for (let i = 0; i < updated.length; i++) {
+        const w = updated[i];
+        try {
+          const r = await fetch(`/api/search?q=${encodeURIComponent(w.title.split(" ").slice(0, 4).join(" "))}`);
+          const j = await r.json();
+          const match = (j.offers || []).find((o) => o.url === w.url) || (j.offers || []).find((o) => o.id === w.id);
+          if (match && !cancelled) {
+            const prev = w.lastPrice ?? w.price;
+            updated[i] = { ...w, lastPrice: match.price, checkedAt: Date.now(), change: match.price - prev };
+            if (match.price < prev && "Notification" in window && Notification.permission === "granted") {
+              new Notification("ירידת מחיר בספר ששמרת", { body: `${w.title} — עכשיו ${fmt(match.price)} ב${w.store}` });
+            }
+          }
+        } catch {}
+      }
+      if (!cancelled) setWatch(updated);
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const isWatched = (o) => watch.some((w) => w.url === o.url);
+  function toggleWatch(o) {
+    setWatch((prev) => isWatched(o)
+      ? prev.filter((w) => w.url !== o.url)
+      : [...prev, { id: o.id, title: o.title, store: o.store, price: o.price, lastPrice: o.price, url: o.url, image: o.image, savedAt: Date.now() }]);
+  }
+  async function shareWatch() {
+    const link = location.origin + location.pathname + "#watch=" + btoa(unescape(encodeURIComponent(JSON.stringify(watch))));
+    try { await navigator.clipboard.writeText(link); setShareMsg("הקישור הועתק"); }
+    catch { setShareMsg(link); }
+  }
+  async function onImage(file) {
+    if (!file) return;
+    setOcr("קורא את הכריכה…"); setOcrText("");
+    try {
+      const T = await import("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js");
+      const { data } = await T.recognize(file, "heb+eng");
+      const lines = (data.text || "").split("\n").map((l) => l.trim()).filter((l) => l.length > 2);
+      const guess = lines.sort((a, b) => b.length - a.length)[0] || "";
+      setOcrText(guess.replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60));
+      setOcr(guess ? "זיהינו טקסט מהכריכה. בדקו ותקנו לפני חיפוש — הזיהוי לא מושלם." : "לא זוהה טקסט. כתבו את שם הספר ידנית.");
+    } catch { setOcr("קריאת התמונה נכשלה. כתבו את שם הספר ידנית."); }
+  }
 
   async function search(term) {
     const t = (term ?? q).trim();
@@ -65,6 +153,7 @@ function App() {
     if (sort === "discount") list = [...list].sort((a, b) => b.discount - a.discount || a.price - b.price);
     if (sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
     if (sort === "price") list = [...list].sort((a, b) => a.price - b.price);
+    if (sort === "total") list = [...list].sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity) || a.price - b.price);
     return list;
   }, [data, inStockOnly, store, sort]);
 
@@ -88,7 +177,11 @@ function App() {
         <div className="meta">
           <span className="store">{o.store}</span>
           <span className={"stock" + (o.inStock ? "" : " out")}><i aria-hidden="true" />{o.inStock ? "במלאי" : "אזל מהמלאי"}</span>
+          {o.editionLabel && <span className="edition">{o.editionLabel}</span>}
         </div>
+        <div className="ship-line">{o.total != null
+          ? <>כולל משלוח: <b>{fmt(o.total)}</b> <span>({o.shippingNote})</span></>
+          : <span>{o.shippingNote || "משלוח לא ידוע"}</span>}</div>
       </div>
       <div className="row-side">
         <div className="price-row">
@@ -96,6 +189,9 @@ function App() {
           {o.regular && o.regular > o.price && <s>{fmt(o.regular)}</s>}
         </div>
         <a className="buy" href={o.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות <span aria-hidden="true">←</span></a>
+        <button type="button" className={"save-btn" + (isWatched(o) ? " on" : "")} onClick={() => toggleWatch(o)} aria-pressed={isWatched(o)}>
+          {isWatched(o) ? "♥ נשמר להתראה" : "♡ שמור להתראת מחיר"}
+        </button>
       </div>
     </article>
   );
@@ -108,7 +204,8 @@ function App() {
           <span className="brand-text"><b>ספר־מחיר</b><small>השוואת מחירי ספרי קודש</small></span>
         </a>
         <nav className="topnav" aria-label="ניווט">
-          <a href="#how">איך זה עובד</a>
+          <a href="#deals">מבצעים</a>
+          <a href="#watch">השמורים שלי{watch.length ? ` (${watch.length})` : ""}</a>
           <a href="#stores">החנויות</a>
         </nav>
         <span className="live-badge"><i aria-hidden="true" /> מחירים חיים</span>
@@ -126,6 +223,18 @@ function App() {
             {q && <button type="button" className="clear" aria-label="נקה חיפוש" onClick={() => setQ("")}>×</button>}
             <button className="search-btn" disabled={loading}>{loading ? "בודק מחירים…" : "השוו מחירים"}</button>
           </form>
+          <div className="img-search">
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
+              onChange={(e) => onImage(e.target.files?.[0])} />
+            <button type="button" className="img-btn" onClick={() => fileRef.current?.click()}>📷 חיפוש לפי תמונת כריכה</button>
+            {ocr && <p className="ocr-note" role="status">{ocr}</p>}
+            {ocrText !== "" && (
+              <form className="ocr-form" onSubmit={(e) => { e.preventDefault(); search(ocrText); }}>
+                <input value={ocrText} onChange={(e) => setOcrText(e.target.value)} aria-label="שם הספר שזוהה" />
+                <button type="submit" className="search-btn">חפש את זה</button>
+              </form>
+            )}
+          </div>
           <div className="chips" aria-label="חיפושים פופולריים">
             <span className="chips-label">פופולרי:</span>
             {CHIPS.map((c) => <button key={c} onClick={() => search(c)}>{c}</button>)}
@@ -156,6 +265,58 @@ function App() {
             <Skeleton />
           </>
         )}
+        <section className="watch-section" id="watch">
+          <h2 className="section-title">הספרים השמורים שלי</h2>
+          {watch.length === 0 ? (
+            <p className="note">שמרו ספר מהתוצאות ונסמן כאן ירידת מחיר בכל פתיחה של האתר. בלי חשבון ובלי שרת — ההתראה עובדת כשהאתר פתוח.</p>
+          ) : (
+            <>
+              <div className="watch-actions">
+                <button type="button" className="new-search" onClick={shareWatch}>שתף רשימה בקישור</button>
+                {"Notification" in window && Notification.permission !== "granted" && (
+                  <button type="button" className="new-search" onClick={() => Notification.requestPermission()}>אפשר התראות בדפדפן</button>
+                )}
+                {shareMsg && <span className="share-msg">{shareMsg}</span>}
+              </div>
+              <section className="list">
+                {watch.map((w) => (
+                  <article className="row" key={w.url}>
+                    <div className="thumb"><BookImg src={w.image} /></div>
+                    <div className="row-body">
+                      <h3>{w.title}</h3>
+                      <div className="meta"><span className="store">{w.store}</span>
+                        {w.change < 0 && <span className="change down">ירד ב־{fmt(-w.change)} מאז הבדיקה הקודמת</span>}
+                        {w.change > 0 && <span className="change up">עלה ב־{fmt(w.change)}</span>}
+                        {w.change === 0 && <span className="change">ללא שינוי בבדיקה האחרונה</span>}
+                      </div>
+                    </div>
+                    <div className="row-side">
+                      <div className="price-row"><span className="price">{fmt(w.lastPrice ?? w.price)}</span>
+                        {w.lastPrice && w.lastPrice !== w.price && <s>{fmt(w.price)}</s>}</div>
+                      <a className="buy" href={w.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות ←</a>
+                      <button type="button" className="save-btn on" onClick={() => setWatch(watch.filter((x) => x.url !== w.url))}>הסר</button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            </>
+          )}
+        </section>
+
+        <section className="deals-section" id="deals">
+          <h2 className="section-title">המבצעים של היום</h2>
+          {!deals ? <p className="note">טוען מבצעים חיים מהחנויות…</p>
+            : deals.deals.length === 0 ? <p className="note">לא נמצאו מבצעים כרגע.</p>
+            : (
+              <>
+                <p className="note">הנחות אמיתיות מהחנויות כרגע, מהגדולה לקטנה. נבדקו {deals.storesChecked?.length || 0} חנויות.</p>
+                <section className="list">
+                  {deals.deals.slice(0, 12).map((o, i) => offerRow({ ...o, shippingNote: "משלוח לא ידוע", total: null }, i + 1))}
+                </section>
+              </>
+            )}
+        </section>
+
         {!data && !loading && !error && (
           <section className="how" id="how">
             <h2 className="section-title">איך זה עובד</h2>
@@ -202,16 +363,21 @@ function App() {
               <label className="field"><span>מיון</span>
                 <select value={sort} onChange={(e) => setSort(e.target.value)}>
                   <option value="price">מהזול ליקר</option>
+                  <option value="total">מחיר כולל משלוח</option>
                   <option value="discount">הנחה גדולה קודם</option>
                   <option value="price-desc">מהיקר לזול</option>
                 </select>
               </label>
+              <div className="view-toggle" role="group" aria-label="תצוגה">
+                <button type="button" className={view === "grouped" ? "on" : ""} onClick={() => setView("grouped")}>לפי מהדורה</button>
+                <button type="button" className={view === "list" ? "on" : ""} onClick={() => setView("list")}>כל ההצעות</button>
+              </div>
               <button type="button" className={"toggle" + (inStockOnly ? " on" : "")} aria-pressed={inStockOnly} onClick={() => setInStockOnly(!inStockOnly)}>
                 <span className="toggle-track"><span className="toggle-dot" /></span> רק במלאי
               </button>
             </div>
 
-            <p className="note">{data.note} המחירים אינם כוללים משלוח.</p>
+            <p className="note">{data.note}</p>
 
             {offers.length === 0 && (
               <div className="empty">
@@ -221,7 +387,33 @@ function App() {
               </div>
             )}
 
-            {best && (
+            {view === "grouped" && offers.length > 0 && (
+              <section className="groups">
+                {groupEditions(offers).map((g) => (
+                  <article className="group-card" key={g.key}>
+                    <header className="group-head">
+                      <div>
+                        <h3>{g.title}</h3>
+                        <div className="meta">
+                          {g.label && <span className="edition">{g.label}</span>}
+                          <span>{g.offers.length} הצעות · {g.stores} חנויות</span>
+                          {g.saving > 0 && <span className="change down">חיסכון עד {fmt(g.saving)} באותה מהדורה</span>}
+                        </div>
+                      </div>
+                      <div className="group-best">
+                        <span>הזול ביותר למהדורה זו</span>
+                        <b>{fmt(g.best.price)}</b>
+                        {g.best.total != null && <small>כולל משלוח {fmt(g.best.total)}</small>}
+                      </div>
+                    </header>
+                    <div className="group-offers">
+                      {g.offers.map((o, i) => offerRow(o, i + 1))}
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
+            {view === "list" && best && (
               <article className="best-card">
                 <div className="best-badge">◆ המחיר הזול ביותר ◆</div>
                 <div className="best-thumb">
@@ -245,9 +437,11 @@ function App() {
               </article>
             )}
 
-            <section className="list">
-              {rest.map((o, i) => offerRow(o, (best ? 2 : 1) + i))}
-            </section>
+            {view === "list" && (
+              <section className="list">
+                {rest.map((o, i) => offerRow(o, (best ? 2 : 1) + i))}
+              </section>
+            )}
             {data.storesFailed.length > 0 && <p className="note failed">חנויות שלא הגיבו הפעם: {data.storesFailed.join(", ")}</p>}
           </>
         )}

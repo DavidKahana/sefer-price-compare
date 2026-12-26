@@ -16,6 +16,34 @@ const STORES = [
   { id: "zolsefer", name: "זול ספר", base: "https://www.zolsefer.co.il", type: "zolsefer" },
 ];
 
+// Shipping verified from store pages 2026-12-26; null = not published/verified.
+const SHIPPING = {
+  yefe: { cost: 30, note: "משלוח עד הבית ₪30" },
+  lomdim: { cost: 50, freeOver: 1000, note: "שליח ₪50 · חינם מעל ₪1,000" },
+  sifreikodesh: { cost: 37, note: "שליח ₪37 (סט גדול ₪59)" },
+  breslov: { cost: 42, note: "משלוח עד הבית ₪42" },
+  dshir: { cost: null, freeOver: 300, note: "משלוח חינם עד הבית מעל ₪300" },
+};
+function shippingFor(store, pr) {
+  const sh = SHIPPING[store.id];
+  if (!sh) return { shipping: null, shippingNote: "משלוח לא ידוע", total: null };
+  if (sh.freeOver && pr >= sh.freeOver) return { shipping: 0, shippingNote: sh.note, total: pr };
+  if (sh.cost == null) return { shipping: null, shippingNote: sh.note, total: null };
+  return { shipping: sh.cost, shippingNote: sh.note, total: Math.round((pr + sh.cost) * 100) / 100 };
+}
+const PUBLISHERS = ["שוטנשטיין","תפארת","עוז והדר","ארטסקרול","קהת","חבד","דברי שיר","פלדהיים","יפה נוף","מכון הר ברכה","אל המקורות","שם עולם","ידיעות","מגיד","קורן","ברסלב","אור החיים","הידברות","שירת דבורה","לב שמחה","אוצרות","מהדורת"];
+function editionOf(title) {
+  const t = title || "";
+  const pub = PUBLISHERS.find((x) => t.includes(x)) || null;
+  const vols = t.match(/(\d+)\s*כרכים/)?.[1] || (/(סט|מהדורה שלמה)/.test(t) ? "סט" : null);
+  const format = /(כיס|מיני|קטן)/.test(t) ? "כיס" : /(גדול|מורחב)/.test(t) ? "גדול" : /(בינוני)/.test(t) ? "בינוני" : null;
+  const nusach = /עדות המזרח/.test(t) ? "עדות המזרח" : /אשכנז/.test(t) ? "אשכנז" : /ספרד/.test(t) ? "ספרד" : null;
+  const stop = new Set(["סט","מהדורת","מהדורה","חדשה","חדש","כרכים","כיס","מיני","גדול","בינוני","אשכנז","ספרד","עדות","המזרח","הוצאת","עם","של"]);
+  const core = norm(t).split(" ").filter((w) => w && !stop.has(w) && !(pub && norm(pub).split(" ").includes(w))).slice(0, 5).join(" ");
+  const key = [core, pub || "", vols || "", format || "", nusach || ""].join("|");
+  const label = [pub && `הוצאת ${pub}`, vols && (vols === "סט" ? "סט" : `${vols} כרכים`), format && `פורמט ${format}`, nusach && `נוסח ${nusach}`].filter(Boolean).join(" · ");
+  return { editionKey: key, editionLabel: label || null, publisher: pub, volumes: vols, format, nusach };
+}
 const EXPAND = {
   'ש"ס': "תלמוד בבלי סט", "שס": "תלמוד בבלי סט", 'שו"ע': "שולחן ערוך",
   'רמב"ם': "משנה תורה רמבם", 'מ"ב': "משנה ברורה", 'תהילים': "תהלים",
@@ -45,6 +73,7 @@ function offer(store, { id, title, price: pr, regular, inStock, image, url }, qu
     discount: regular > pr ? Math.round((1 - pr / regular) * 100) : 0,
     inStock, image: image || null, url, relevance,
     group: norm(title).split(" ").slice(0, 6).join(" "),
+    ...shippingFor(store, pr), ...editionOf(title),
   };
 }
 async function fetchText(url) {
@@ -145,6 +174,7 @@ async function searchStore(store, query) {
       url: it.permalink,
       relevance,
       group: nt.split(" ").slice(0, 6).join(" "),
+      ...shippingFor(store, pr), ...editionOf(title),
     };
   }).filter((o) => o.price && o.url && o.relevance > 0);
 }
@@ -169,6 +199,6 @@ export default async function handler(req, res) {
     query: q, expanded: query !== q ? query : null,
     storesChecked: checked, storesFailed: failed,
     count: clean.length, offers: clean,
-    note: "התוצאות עשויות לערבב מהדורות, כרכים ופורמטים שונים של אותו ספר. בדקו את שם המוצר המלא בחנות לפני קנייה.",
+    note: "קיבוץ מהדורות מבוסס על שם המוצר המלא; בדקו את שם המוצר בחנות לפני קנייה. מחיר כולל מוצג רק כשהמשלוח ידוע.",
   });
 }

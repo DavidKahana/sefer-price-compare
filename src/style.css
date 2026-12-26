@@ -267,3 +267,45 @@ footer p{margin:0;font-size:13.5px;line-height:1.7;max-width:560px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* ---------- Premium v3 (premium_web_design skill) ---------- */
+.hero{padding:72px 20px 58px}
+.hero::before{content:"";position:absolute;inset:14px;border:1px solid rgba(201,162,39,.45);border-radius:18px;pointer-events:none}
+.hero::after{inset-inline:14px;bottom:14px}
+.ornament{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px;color:var(--gold-2)}
+.ornament span{height:1px;width:64px;background:linear-gradient(90deg,transparent,var(--gold-2))}
+.ornament span:last-child{background:linear-gradient(90deg,var(--gold-2),transparent)}
+.ornament i{font-size:11px;font-style:normal}
+.proof{display:flex;justify-content:center;gap:0;margin:30px auto 4px;max-width:560px;
+  background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);overflow:hidden}
+.proof div{flex:1;padding:14px 8px;text-align:center}
+.proof div+div{border-inline-start:1px solid var(--line-2)}
+.proof b{display:block;font-family:"Frank Ruhl Libre",serif;font-size:26px;font-weight:900;color:var(--ink)}
+.proof span{font-size:12.5px;color:var(--muted);font-weight:700}
+.section-title{display:flex;align-items:center;justify-content:center;gap:16px}
+.section-title::before,.section-title::after{content:"";height:1px;width:min(90px,18vw);background:linear-gradient(90deg,transparent,var(--gold-2))}
+.section-title::after{background:linear-gradient(90deg,var(--gold-2),transparent)}
+.filters{position:sticky;top:67px;z-index:40;background:rgba(246,241,231,.94);backdrop-filter:blur(10px);
+  padding:12px;border:1px solid var(--line-2);border-radius:16px;box-shadow:var(--shadow-sm)}
+.new-search{flex:none;border:1.5px solid var(--gold-2);background:var(--surface);color:var(--gold);
+  font-weight:900;font-size:14.5px;padding:11px 20px;border-radius:999px;cursor:pointer;min-height:46px;box-shadow:var(--shadow-sm)}
+.new-search:hover{background:var(--gold-bg)}
+.rank.medal-1{background:linear-gradient(160deg,#e8c766,var(--gold));color:#fff;box-shadow:0 4px 12px rgba(184,134,11,.4)}
+.rank.medal-2{background:linear-gradient(160deg,#d7dde8,#aeb9cc);color:#33415c}
+.rank.medal-3{background:linear-gradient(160deg,#e0b48f,#b97f4e);color:#fff}
+.row-side{border-inline-start:1px solid var(--line-2);padding-inline-start:18px}
+.best-card{border-radius:24px}
+.best-badge{letter-spacing:.3px}
+.how-card{border-top:3px solid var(--gold-soft)}
+.how-card:hover{border-top-color:var(--gold-2)}
+.store-names span{transition:border-color .15s,color .15s}
+.store-names span:hover{border-color:var(--gold-2);color:var(--gold)}
+@media(max-width:680px){
+  .hero{padding:48px 16px 42px}
+  .hero::before{inset:8px;border-radius:14px}
+  .proof b{font-size:21px}
+  .proof span{font-size:11px}
+  .filters{top:63px;padding:10px}
+  .row-side{border-inline-start:0;padding-inline-start:0}
+  .new-search{padding:10px 16px}
+}

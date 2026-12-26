@@ -72,14 +72,13 @@ function App() {
   const cheapest = offers.length ? Math.min(...offers.map((o) => o.price)) : null;
   const sortedPrices = offers.map((o) => o.price).sort((a, b) => a - b);
   const median = sortedPrices.length ? sortedPrices[Math.floor(sortedPrices.length / 2)] : null;
-  const saving = median && cheapest && median > cheapest ? Math.round(((median - cheapest) / median) * 100) : 0;
   const best = sort === "price" && offers.length ? offers[0] : null;
   const rest = best ? offers.slice(1) : offers;
   const timeStr = searchedAt ? searchedAt.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) : "";
 
   const offerRow = (o, rank) => (
     <article className="row" key={o.id}>
-      <span className="rank" aria-hidden="true">{rank}</span>
+      <span className={"rank" + (rank <= 3 ? " medal-" + rank : "")} aria-hidden="true">{rank}</span>
       <div className="thumb">
         <BookImg src={o.image} />
         {o.discount > 0 && <span className="disc">−{o.discount}%</span>}
@@ -117,6 +116,7 @@ function App() {
 
       <section className="hero">
         <div className="hero-inner">
+          <div className="ornament" aria-hidden="true"><span /><i>◆</i><span /></div>
           <p className="eyebrow">משווים לפני שקונים</p>
           <h1>אותו ספר קודש.<br /><em>מחיר אחר לגמרי.</em></h1>
           <p className="sub">חיפוש אחד בודק את המחיר בעשר חנויות ספרי קודש בישראל, בזמן אמת, ומציג את הזול ביותר ראשון.</p>
@@ -129,6 +129,11 @@ function App() {
           <div className="chips" aria-label="חיפושים פופולריים">
             <span className="chips-label">פופולרי:</span>
             {CHIPS.map((c) => <button key={c} onClick={() => search(c)}>{c}</button>)}
+          </div>
+          <div className="proof" aria-label="נתוני האתר">
+            <div><b>10</b><span>חנויות נבדקות</span></div>
+            <div><b>חי</b><span>מחירים בזמן אמת</span></div>
+            <div><b>₪0</b><span>בלי הרשמה ותשלום</span></div>
           </div>
           <ul className="trust">
             <li><Icon d="M20 6 9 17l-5-5" size={16} /> מחירים חיים מהחנויות</li>
@@ -176,8 +181,9 @@ function App() {
             <div className="results-head">
               <div>
                 <h2>תוצאות עבור ״{data.query || q}״</h2>
-                <p className="results-sub">{offers.length} הצעות · {data.storesChecked.length} חנויות נבדקו{timeStr ? ` · עודכן ${timeStr}` : ""}</p>
+                <p className="results-sub" aria-live="polite">{offers.length} הצעות · {data.storesChecked.length} חנויות נבדקו{timeStr ? ` · עודכן ${timeStr}` : ""}</p>
               </div>
+              <button type="button" className="new-search" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>חיפוש חדש ↑</button>
             </div>
 
             <div className="summary">
@@ -217,7 +223,7 @@ function App() {
 
             {best && (
               <article className="best-card">
-                <div className="best-badge">המחיר הזול ביותר</div>
+                <div className="best-badge">◆ המחיר הזול ביותר ◆</div>
                 <div className="best-thumb">
                   <BookImg src={best.image} />
                   {best.discount > 0 && <span className="disc">−{best.discount}%</span>}

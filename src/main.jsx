@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./style.css";
 
 const CHIPS = ["משנה ברורה", "סט ש״ס", "סידור", "פניני הלכה", "חומש מקראות גדולות", "ליקוטי מוהר״ן", "שו״ע", "תהילים"];
-const STORES = ["יפה נוף פלדהיים", "לומדים", "ספריית דרך חיים", "קודשבוק", "המרכז לספרי קודש", "ספרי קודש", "החנות המרכזית", "ספריית ברסלב", "קודש־לי", "ארטסקרול ישראל"];
+const STORES = ["יפה נוף פלדהיים", "לומדים", "ספריית דרך חיים", "קודשבוק", "המרכז לספרי קודש", "ספרי קודש", "החנות המרכזית", "ספריית ברסלב", "קודש־לי", "ארטסקרול ישראל", "דברי שיר", "זול ספר"];
 const fmt = (n) => "₪" + (Number.isInteger(n) ? n.toLocaleString("he-IL") : n.toFixed(2));
 
 function BookImg({ src }) {
@@ -119,7 +119,7 @@ function App() {
           <div className="ornament" aria-hidden="true"><span /><i>◆</i><span /></div>
           <p className="eyebrow">משווים לפני שקונים</p>
           <h1>אותו ספר קודש.<br /><em>מחיר אחר לגמרי.</em></h1>
-          <p className="sub">חיפוש אחד בודק את המחיר בעשר חנויות ספרי קודש בישראל, בזמן אמת, ומציג את הזול ביותר ראשון.</p>
+          <p className="sub">חיפוש אחד בודק את המחיר ב־12 חנויות ספרי קודש בישראל, בזמן אמת, ומציג את הזול ביותר ראשון.</p>
           <form className="search" onSubmit={(e) => { e.preventDefault(); search(); }}>
             <span className="search-icon"><SearchIcon /></span>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="איזה ספר מחפשים? למשל: משנה ברורה" aria-label="חיפוש ספר" enterKeyHint="search" />
@@ -131,7 +131,7 @@ function App() {
             {CHIPS.map((c) => <button key={c} onClick={() => search(c)}>{c}</button>)}
           </div>
           <div className="proof" aria-label="נתוני האתר">
-            <div><b>10</b><span>חנויות נבדקות</span></div>
+            <div><b>12</b><span>חנויות נבדקות</span></div>
             <div><b>חי</b><span>מחירים בזמן אמת</span></div>
             <div><b>₪0</b><span>בלי הרשמה ותשלום</span></div>
           </div>
@@ -152,7 +152,7 @@ function App() {
         {error && <div className="msg err" role="alert">{error}. נסו שוב בעוד רגע.</div>}
         {loading && (
           <>
-            <p className="loading-note"><span className="spinner" aria-hidden="true" /> בודק מחירים בעשר חנויות…</p>
+            <p className="loading-note"><span className="spinner" aria-hidden="true" /> בודק מחירים ב־12 חנויות…</p>
             <Skeleton />
           </>
         )}
@@ -161,7 +161,7 @@ function App() {
             <h2 className="section-title">איך זה עובד</h2>
             <div className="how-grid">
               <div className="how-card"><span className="how-num">1</span><h3>מחפשים ספר</h3><p>שם הספר, הסט או אפילו קיצור — שו״ע, ש״ס, רמב״ם.</p></div>
-              <div className="how-card"><span className="how-num">2</span><h3>משווים הכול</h3><p>מחירים חיים מעשר חנויות, ממוינים מהזול ליקר, עם מלאי והנחות.</p></div>
+              <div className="how-card"><span className="how-num">2</span><h3>משווים הכול</h3><p>מחירים חיים מ־12 חנויות, ממוינים מהזול ליקר, עם מלאי והנחות.</p></div>
               <div className="how-card"><span className="how-num">3</span><h3>קונים בזול</h3><p>לחיצה אחת ואתם בחנות עם המחיר הטוב ביותר. בלי מתווכים.</p></div>
             </div>
             <div className="popular">

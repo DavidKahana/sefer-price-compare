@@ -1,0 +1,33 @@
+*{box-sizing:border-box}body{margin:0;font-family:Heebo,system-ui,sans-serif;background:#0d1220;color:#f3ead2}
+.hero{background:radial-gradient(900px 420px at 50% -80px,#2a3a6b,#0d1220);text-align:center;padding:44px 16px 30px;border-bottom:2px solid #c9a227}
+.brand{color:#e8c766;font-weight:900;letter-spacing:.5px}
+h1{font-family:"Frank Ruhl Libre",serif;font-size:clamp(30px,6vw,52px);margin:8px 0 4px;color:#fff}
+.hero p{color:#cfd6ea;margin:0 0 20px}
+.search{display:flex;gap:8px;max-width:640px;margin:0 auto}
+.search input{flex:1;padding:15px 16px;border-radius:14px;border:1px solid #3a4a7a;background:#fff;color:#111;font-size:17px;font-family:inherit}
+.search button{padding:15px 22px;border:0;border-radius:14px;background:linear-gradient(180deg,#e8c766,#c9a227);font-weight:900;font-size:16px;cursor:pointer;font-family:inherit}
+.chips{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chips button{background:#1a2340;color:#e8c766;border:1px solid #3a4a7a;border-radius:999px;padding:7px 14px;cursor:pointer;font-family:inherit}
+main{max-width:1120px;margin:0 auto;padding:22px 16px 40px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.how div{background:#151d33;border:1px solid #2a3757;border-radius:16px;padding:20px;text-align:center}
+.how b{display:block;font-size:30px;color:#e8c766}
+.msg{text-align:center;padding:26px;color:#cfd6ea}.msg.err{color:#ffb4b4}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px}
+.summary div{background:#151d33;border:1px solid #2a3757;border-radius:14px;padding:14px;text-align:center}
+.summary span{display:block;color:#9fb0d8;font-size:13px}.summary b{font-size:24px;color:#fff}
+.note{color:#cbbd8f;font-size:14px}
+.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.filters select{padding:10px;border-radius:10px;font-family:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{position:relative;background:#fff;color:#17203a;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card img{width:100%;height:190px;object-fit:contain;background:#faf6ea;border-radius:12px}
+.noimg{height:190px;display:grid;place-items:center;font-size:64px;background:#faf6ea;border-radius:12px}
+.badge{position:absolute;top:10px;inset-inline-start:10px;background:#c9a227;color:#111;font-weight:900;padding:4px 10px;border-radius:999px;font-size:13px;z-index:1}
+.card h3{margin:0;font-size:16px;line-height:1.35;min-height:44px}
+.store{color:#5a6a8f;font-size:13px}
+.price{font-size:26px;font-weight:900}.price s{font-size:15px;color:#999;margin-inline-start:8px}
+.disc{background:#e6f6ec;color:#137333;font-size:13px;padding:2px 8px;border-radius:999px;margin-inline-start:8px}
+.buy{margin-top:auto;text-align:center;background:#172a5e;color:#fff;text-decoration:none;font-weight:800;padding:12px;border-radius:12px}
+footer{text-align:center;color:#8fa0c4;padding:24px;font-size:13px}
+@media(max-width:560px){.search{flex-direction:column}.grid{grid-template-columns:1fr 1fr;gap:10px}.card{padding:10px}.card img,.noimg{height:120px}.price{font-size:20px}}

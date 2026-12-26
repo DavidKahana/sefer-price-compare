@@ -262,15 +262,22 @@ function App() {
           </ul>
         </div>
         <aside className="hero-visual" aria-hidden="true">
-          <div className="shelf">
-            <span className="spine s1">משנה ברורה</span><span className="spine s2">שו״ע</span><span className="spine s3">תהילים</span><span className="spine s4">רמב״ם</span><span className="spine s5">סידור</span><span className="spine s6">ש״ס</span>
-          </div>
           <div className="hero-card">
-            <span className="hero-card-tag">הזול ביותר ראשון</span>
-            <b>אותה מהדורה, כל החנויות</b>
+            <div className="hero-card-head">
+              <span className="hero-card-tag">הזול ביותר ראשון</span>
+              <span className="hero-ring"><b>12</b><small>חנויות</small></span>
+            </div>
+            <b className="hero-card-title">אותה מהדורה, כל החנויות</b>
             <p>מחיר · משלוח · מלאי · הנחה</p>
+            <div className="hero-rows">
+              <div className="hero-row win"><span className="hero-check">✓</span><span>המחיר הזול ביותר</span><b>ראשון</b></div>
+              <div className="hero-row"><span className="hero-dot" /><span>כולל משלוח כשידוע</span><b>מושווה</b></div>
+              <div className="hero-row"><span className="hero-dot" /><span>מלאי והנחות בזמן אמת</span><b>חי</b></div>
+            </div>
             <div className="hero-bars"><i style={{width:"42%"}} /><i style={{width:"68%"}} /><i style={{width:"88%"}} /></div>
           </div>
+          <div className="hero-float f1">✓ במלאי</div>
+          <div className="hero-float f2">בלי הרשמה</div>
         </aside>
       </section>
 

@@ -135,11 +135,22 @@ function App() {
   async function search(term) {
     const t = (term ?? q).trim();
     if (!t || loading) return;
-    setQ(t); setLoading(true); setError(""); setStore("הכול"); setSort("price");
+    setQ(t); setError(""); setStore("הכול"); setSort("price");
+    // Instant repeat searches from session cache (10 minutes)
+    try {
+      const cached = JSON.parse(sessionStorage.getItem("sefer-search:" + t) || "null");
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) {
+        setData(cached.body); setSearchedAt(new Date(cached.at));
+        requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        return;
+      }
+    } catch {}
+    setLoading(true);
     try {
       const r = await fetch(`/api/search?q=${encodeURIComponent(t)}`);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "החיפוש נכשל");
+      try { sessionStorage.setItem("sefer-search:" + t, JSON.stringify({ at: Date.now(), body: j })); } catch {}
       setData(j);
       setSearchedAt(new Date());
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));

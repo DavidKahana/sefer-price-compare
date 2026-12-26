@@ -225,14 +225,14 @@ function App() {
       <section className="hero">
         <div className="hero-inner">
           <div className="ornament" aria-hidden="true"><span /><i>◆</i><span /></div>
-          <p className="eyebrow">משווים לפני שקונים</p>
-          <h1>אותו ספר קודש.<br /><em>מחיר אחר לגמרי.</em></h1>
-          <p className="sub">חיפוש אחד בודק את המחיר ב־12 חנויות ספרי קודש בישראל, בזמן אמת, ומציג את הזול ביותר ראשון.</p>
+          <p className="eyebrow">12 חנויות · מחיר אחד מנצח</p>
+          <h1>הספר שאתם רוצים.<br /><em>במחיר שלא צריך לנחש.</em></h1>
+          <p className="sub">אנחנו סורקים בשבילכם 12 חנויות ספרי קודש בישראל בזמן אמת, מקבצים מהדורות, מוסיפים משלוח כשידוע — ומציגים את הזול ביותר ראשון.</p>
           <form className="search" onSubmit={(e) => { e.preventDefault(); search(); }}>
             <span className="search-icon"><SearchIcon /></span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="איזה ספר מחפשים? למשל: משנה ברורה" aria-label="חיפוש ספר" enterKeyHint="search" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="איזה ספר מחפשים?" aria-label="חיפוש ספר" enterKeyHint="search" />
             {q && <button type="button" className="clear" aria-label="נקה חיפוש" onClick={() => setQ("")}>×</button>}
-            <button className="search-btn" disabled={loading}>{loading ? "בודק מחירים…" : "השוו מחירים"}</button>
+            <button className="search-btn" disabled={loading}>{loading ? "בודק מחירים…" : "מצאו את המחיר הזול"}</button>
           </form>
           <div className="img-search">
             <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
@@ -261,6 +261,17 @@ function App() {
             <li><Icon d="M20 6 9 17l-5-5" size={16} /> קנייה ישירה בחנות</li>
           </ul>
         </div>
+        <aside className="hero-visual" aria-hidden="true">
+          <div className="shelf">
+            <span className="spine s1">משנה ברורה</span><span className="spine s2">שו״ע</span><span className="spine s3">תהילים</span><span className="spine s4">רמב״ם</span><span className="spine s5">סידור</span><span className="spine s6">ש״ס</span>
+          </div>
+          <div className="hero-card">
+            <span className="hero-card-tag">הזול ביותר ראשון</span>
+            <b>אותה מהדורה, כל החנויות</b>
+            <p>מחיר · משלוח · מלאי · הנחה</p>
+            <div className="hero-bars"><i style={{width:"42%"}} /><i style={{width:"68%"}} /><i style={{width:"88%"}} /></div>
+          </div>
+        </aside>
       </section>
 
       <section className="store-strip" id="stores" aria-label="חנויות שנבדקות">

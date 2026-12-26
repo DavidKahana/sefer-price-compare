@@ -1,4 +1,6 @@
-// Live price search across Israeli holy-book stores (WooCommerce Store API).
+// Live price search across Israeli holy-book stores.
+// Most stores use the WooCommerce Store API; דברי שיר and זול ספר are ASP
+// catalogs parsed from their public search pages (verified live 2026-12-26).
 const STORES = [
   { id: "yefe", name: "יפה נוף פלדהיים", base: "https://yefe.co.il" },
   { id: "lomdim", name: "לומדים", base: "https://lomdim.org" },
@@ -10,6 +12,8 @@ const STORES = [
   { id: "breslov", name: "ספריית ברסלב", base: "https://breslovbooks.co.il" },
   { id: "kodeshli", name: "קודש־לי", base: "https://kodeshli.co.il" },
   { id: "artscroll", name: "ארטסקרול ישראל", base: "https://artscrollisrael.co.il", english: true },
+  { id: "dshir", name: "דברי שיר", base: "https://www.dshir.co.il", type: "dshir" },
+  { id: "zolsefer", name: "זול ספר", base: "https://www.zolsefer.co.il", type: "zolsefer" },
 ];
 
 const EXPAND = {
@@ -23,9 +27,80 @@ const EN = {
 };
 
 function decode(s = "") {
-  return s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
+  return s.replace(/&#x([0-9a-fA-F]+);/g, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
     .replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#8211;|&ndash;/g, "–")
     .replace(/<[^>]+>/g, "").trim();
+}
+function relevanceOf(title, query) {
+  const tokens = norm(query).split(" ").filter((t) => t.length > 1);
+  const nt = norm(title);
+  return tokens.filter((t) => nt.includes(t)).length;
+}
+function offer(store, { id, title, price: pr, regular, inStock, image, url }, query) {
+  const relevance = relevanceOf(title, query);
+  return {
+    id: `${store.id}-${id}`, store: store.name, storeId: store.id,
+    title, price: pr, regular: regular > pr ? regular : null,
+    discount: regular > pr ? Math.round((1 - pr / regular) * 100) : 0,
+    inStock, image: image || null, url, relevance,
+    group: norm(title).split(" ").slice(0, 6).join(" "),
+  };
+}
+async function fetchText(url) {
+  const r = await fetch(url, {
+    headers: { "user-agent": "Mozilla/5.0 (compatible; SeferPriceCompare/1.0)" },
+    signal: AbortSignal.timeout(14000),
+  });
+  if (!r.ok) throw new Error(`${url} ${r.status}`);
+  return r.text();
+}
+
+// דברי שיר (dshir.co.il): search page /Cat/0?keyword=… with product-thumb cards.
+async function searchDshir(store, query) {
+  const html = await fetchText(`${store.base}/Cat/0?keyword=${encodeURIComponent(query)}`);
+  const blocks = html.split('class="product-thumb').slice(1);
+  const out = [];
+  for (const b of blocks) {
+    const id = b.match(/href="\/product\/(\d+)"/)?.[1];
+    const title = decode(b.match(/class="product-name" href="\/product\/\d+">([^<]+)</)?.[1] || "");
+    const pr = Number(b.match(/class="current-price">([\d,]+\.?\d*)(?:₪|&#x20AA;|&#8362;)/)?.[1]?.replace(/,/g, ""));
+    const regular = Number(b.match(/class="org-price[^"]*">([\d,]+\.?\d*)(?:₪|&#x20AA;|&#8362;)/)?.[1]?.replace(/,/g, "")) || null;
+    const img = b.match(/<img class="back" src="([^"]+)"/)?.[1];
+    if (!id || !title || !pr) continue;
+    out.push(offer(store, {
+      id, title, price: pr, regular,
+      inStock: !/אזל|אין במלאי/.test(b),
+      image: img ? new URL(decode(img), store.base).href : null,
+      url: `${store.base}/product/${id}`,
+    }, query));
+    if (out.length >= 20) break;
+  }
+  return out.filter((o) => o.relevance > 0);
+}
+
+// זול ספר (zolsefer.co.il): catalog.asp search with hidden PicID/Price/Special/PicD fields.
+async function searchZolsefer(store, query) {
+  const html = await fetchText(`${store.base}/catalog.asp?Action=Search&SW=${encodeURIComponent(query)}`);
+  const forms = html.split('name="PicID"').slice(1);
+  const out = [];
+  for (const f of forms) {
+    const id = f.match(/value="(\d+)"/)?.[1];
+    const regular = Number(f.match(/name="Price" value="([\d.]+)"/)?.[1]) || null;
+    const special = Number(f.match(/name="Special" value="([\d.]+)"/)?.[1]) || null;
+    const title = decode(f.match(/name="PicD" value="([^"]*)"/)?.[1] || "");
+    const img = f.match(/<img[^>]+src="([^"]+)"/)?.[1];
+    const pr = special && special > 0 ? special : regular;
+    if (!id || !title || !pr) continue;
+    out.push(offer(store, {
+      id, title, price: pr, regular,
+      inStock: !/אזל במלאי|אזל מהמלאי|לא ניתן לספקו/.test(f.slice(0, 4000)),
+      image: img ? new URL(decode(img), store.base).href : null,
+      url: `${store.base}/catalog.asp?page=newshowprod.asp&prodid=${id}`,
+    }, query));
+    if (out.length >= 40) break;
+  }
+  return out.filter((o) => o.relevance > 0).slice(0, 20);
 }
 function norm(s = "") {
   return decode(s).replace(/["״'׳`]/g, "").replace(/[^\p{L}\p{N} ]/gu, " ")
@@ -40,6 +115,8 @@ function price(p) {
 }
 
 async function searchStore(store, query) {
+  if (store.type === "dshir") return searchDshir(store, query);
+  if (store.type === "zolsefer") return searchZolsefer(store, query);
   let q = query;
   if (store.english) {
     q = EN[query] || Object.entries(EN).find(([h]) => query.includes(h))?.[1] || query;

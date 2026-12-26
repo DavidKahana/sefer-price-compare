@@ -1,6 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
+import "@astryxdesign/theme-neutral/theme.css";
 import "./style.css";
+import { Theme } from "@astryxdesign/core/theme";
+import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Badge } from "@astryxdesign/core/Badge";
 
 const CHIPS = ["משנה ברורה", "סט ש״ס", "סידור", "פניני הלכה", "חומש מקראות גדולות", "ליקוטי מוהר״ן", "שו״ע", "תהילים"];
 const STORES = ["יפה נוף פלדהיים", "לומדים", "ספריית דרך חיים", "קודשבוק", "המרכז לספרי קודש", "ספרי קודש", "החנות המרכזית", "ספריית ברסלב", "קודש־לי", "ארטסקרול ישראל", "דברי שיר", "זול ספר"];
@@ -199,10 +207,9 @@ function App() {
           <span className="price">{fmt(o.price)}</span>
           {o.regular && o.regular > o.price && <s>{fmt(o.regular)}</s>}
         </div>
-        <a className="buy" href={o.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות <span aria-hidden="true">←</span></a>
-        <button type="button" className={"save-btn" + (isWatched(o) ? " on" : "")} onClick={() => toggleWatch(o)} aria-pressed={isWatched(o)}>
-          {isWatched(o) ? "♥ נשמר להתראה" : "♡ שמור להתראת מחיר"}
-        </button>
+        <Button className="astryx-buy" variant="primary" size="lg" label="לקנייה בחנות ←" href={o.url} target="_blank" rel="noopener noreferrer" />
+        <Button className={"astryx-save" + (isWatched(o) ? " on" : "")} variant={isWatched(o) ? "primary" : "secondary"} size="lg"
+          label={isWatched(o) ? "♥ נשמר להתראה" : "♡ שמור להתראה"} onClick={() => toggleWatch(o)} aria-pressed={isWatched(o)} />
       </div>
     </article>
   );
@@ -219,7 +226,7 @@ function App() {
           <a href="#watch">השמורים שלי{watch.length ? ` (${watch.length})` : ""}</a>
           <a href="#stores">החנויות</a>
         </nav>
-        <span className="live-badge"><i aria-hidden="true" /> מחירים חיים</span>
+        <Badge className="astryx-live" variant="success" label="● מחירים חיים" />
       </header>
 
       <section className="hero">
@@ -230,9 +237,10 @@ function App() {
           <p className="sub">חיפוש אחד בודק את המחיר ב־12 חנויות ספרי קודש בישראל, בזמן אמת, ומציג את הזול ביותר ראשון.</p>
           <form className="search" onSubmit={(e) => { e.preventDefault(); search(); }}>
             <span className="search-icon"><SearchIcon /></span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="איזה ספר מחפשים? למשל: משנה ברורה" aria-label="חיפוש ספר" enterKeyHint="search" />
-            {q && <button type="button" className="clear" aria-label="נקה חיפוש" onClick={() => setQ("")}>×</button>}
-            <button className="search-btn" disabled={loading}>{loading ? "בודק מחירים…" : "השוו מחירים"}</button>
+            <TextInput containerClassName="astryx-search-input" label="חיפוש ספר" isLabelHidden type="search" size="lg"
+              value={q} onChange={setQ} placeholder="איזה ספר מחפשים? למשל: משנה ברורה" enterKeyHint="search" hasClear />
+            <Button className="astryx-search-btn" type="submit" variant="primary" size="lg"
+              label={loading ? "בודק מחירים…" : "השוו מחירים"} isLoading={loading} isDisabled={loading} />
           </form>
           <div className="img-search">
             <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
@@ -248,7 +256,7 @@ function App() {
           </div>
           <div className="chips" aria-label="חיפושים פופולריים">
             <span className="chips-label">פופולרי:</span>
-            {CHIPS.map((c) => <button key={c} onClick={() => search(c)}>{c}</button>)}
+            {CHIPS.map((c) => <Button key={c} className="astryx-chip" variant="secondary" size="lg" label={c} onClick={() => search(c)} />)}
           </div>
           <div className="proof" aria-label="נתוני האתר">
             <div><b>12</b><span>חנויות נבדקות</span></div>
@@ -304,8 +312,8 @@ function App() {
                     <div className="row-side">
                       <div className="price-row"><span className="price">{fmt(w.lastPrice ?? w.price)}</span>
                         {w.lastPrice && w.lastPrice !== w.price && <s>{fmt(w.price)}</s>}</div>
-                      <a className="buy" href={w.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות ←</a>
-                      <button type="button" className="save-btn on" onClick={() => setWatch(watch.filter((x) => x.url !== w.url))}>הסר</button>
+                      <Button className="astryx-buy" variant="primary" size="lg" label="לקנייה בחנות ←" href={w.url} target="_blank" rel="noopener noreferrer" />
+                      <Button className="astryx-save on" variant="secondary" size="lg" label="הסר" onClick={() => setWatch(watch.filter((x) => x.url !== w.url))} />
                     </div>
                   </article>
                 ))}
@@ -443,7 +451,7 @@ function App() {
                     <span className="price big">{fmt(best.price)}</span>
                     {best.regular && best.regular > best.price && <s>{fmt(best.regular)}</s>}
                   </div>
-                  <a className="buy gold" href={best.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות <span aria-hidden="true">←</span></a>
+                  <Button className="astryx-buy gold" variant="primary" size="lg" label="לקנייה בחנות ←" href={best.url} target="_blank" rel="noopener noreferrer" />
                 </div>
               </article>
             )}
@@ -470,4 +478,4 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(<Theme theme={neutralTheme} mode="light"><App /></Theme>);

@@ -350,3 +350,49 @@ footer p{margin:0;font-size:13.5px;line-height:1.7;max-width:560px}
   .ocr-form{flex-direction:column}
   .view-toggle{width:100%} .view-toggle button{flex:1}
 }
+
+/* ---------- Astryx trial (design/astryx-trial) ----------
+   Astryx components on central controls only; brand tokens keep the
+   parchment / ink / gold identity and Hebrew RTL layout. */
+[data-astryx-theme]{
+  --color-accent:#b8860b;
+  --color-background-body:#f6f1e7;
+  --color-background-card:#ffffff;
+  --color-background-surface:#fdfaf2;
+  --color-border:#e5dcc4;
+  --color-text-primary:#16233f;
+  --color-text-secondary:#5b6a87;
+  --font-family-body:Heebo,system-ui,-apple-system,sans-serif;
+  --font-family-heading:"Frank Ruhl Libre",serif;
+}
+body{font-family:Heebo,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+.astryx-live{flex:none;font-weight:800}
+.search .astryx-search-input{flex:1;min-width:0}
+.search .astryx-search-input input{min-height:52px;font-size:17px;font-family:inherit;background:transparent}
+.astryx-search-btn{min-height:52px;border-radius:999px;padding-inline:30px;font-weight:900;font-size:16.5px;
+  background:linear-gradient(180deg,var(--ink-2),var(--ink));color:#fff}
+.astryx-chip{min-height:44px;border-radius:999px;font-weight:700;background:var(--surface);color:var(--ink-2);border:1px solid var(--line)}
+.astryx-chip:hover{border-color:var(--gold-2);color:var(--gold)}
+.astryx-buy{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;
+  background:var(--ink);color:#fff;font-weight:900;font-size:15px;text-decoration:none;white-space:nowrap}
+.astryx-buy:hover{background:var(--ink-2)}
+.astryx-buy.gold{background:linear-gradient(180deg,#d9b23c,var(--gold));color:#fff;box-shadow:0 10px 22px rgba(184,134,11,.35)}
+.astryx-save{min-height:44px;border-radius:12px;font-weight:800;font-size:13.5px}
+.astryx-save.on{color:var(--gold);background:var(--gold-bg)}
+@media(max-width:680px){
+  .astryx-live{margin-inline-start:auto}
+  .search .astryx-search-input input{min-height:48px;font-size:16px}
+  .astryx-search-btn{min-height:48px;padding-inline:20px;font-size:15px}
+  .row-side .astryx-buy{flex:1;max-width:240px}
+}
+.search .astryx-field{flex:1;min-width:0}
+.search .astryx-text-input{border:0;background:transparent;box-shadow:none;min-height:52px}
+.search .astryx-text-input input{border:0;background:transparent;box-shadow:none;min-width:0}
+.astryx-search-btn{flex:none;white-space:nowrap;width:auto}
+.astryx-buy,.astryx-save{white-space:nowrap}
+@media(max-width:680px){
+  .astryx-search-btn{padding-inline:18px}
+  .row-side{flex-wrap:wrap}
+  .row-side .price-row{flex:1 1 100%;justify-content:flex-start}
+  .row-side .astryx-buy,.row-side .astryx-save{flex:1 1 140px;max-width:none}
+}

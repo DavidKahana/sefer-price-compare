@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
+import { LazyMotion, domAnimation, m, MotionConfig } from "motion/react";
+import NumberFlow from "@number-flow/react";
 
 const CHIPS = ["משנה ברורה", "סט ש״ס", "סידור", "פניני הלכה", "חומש מקראות גדולות", "ליקוטי מוהר״ן", "שו״ע", "תהילים"];
 const STORES = ["יפה נוף פלדהיים", "לומדים", "ספריית דרך חיים", "קודשבוק", "המרכז לספרי קודש", "ספרי קודש", "החנות המרכזית", "ספריית ברסלב", "קודש־לי", "ארטסקרול ישראל", "דברי שיר", "זול ספר"];
@@ -31,6 +33,12 @@ function groupEditions(offers) {
     };
   }).sort((a, b) => (a.best.total ?? a.best.price) - (b.best.total ?? b.best.price));
 }
+
+function Price({ value, className }) {
+  if (value == null || Number.isNaN(value)) return <span className={className}>—</span>;
+  return <NumberFlow className={className} value={value} locales="he-IL" format={{ style: "currency", currency: "ILS", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }} aria-label={fmt(value)} />;
+}
+const rise = { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } };
 
 function BookImg({ src }) {
   const [ok, setOk] = useState(Boolean(src));
@@ -177,7 +185,7 @@ function App() {
   const timeStr = searchedAt ? searchedAt.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) : "";
 
   const offerRow = (o, rank) => (
-    <article className="row" key={o.id}>
+    <m.article className="row" key={o.id} initial={rank <= 8 ? { opacity: 0, y: 10 } : false} whileInView={rank <= 8 ? { opacity: 1, y: 0 } : undefined} viewport={{ once: true, margin: "-40px" }} transition={{ duration: 0.32, delay: Math.min(rank - 1, 7) * 0.035, ease: [0.22, 1, 0.36, 1] }}>
       <span className={"rank" + (rank <= 3 ? " medal-" + rank : "")} aria-hidden="true">{rank}</span>
       <div className="thumb">
         <BookImg src={o.image} />
@@ -196,7 +204,7 @@ function App() {
       </div>
       <div className="row-side">
         <div className="price-row">
-          <span className="price">{fmt(o.price)}</span>
+          <Price className="price" value={o.price} />
           {o.regular && o.regular > o.price && <s>{fmt(o.regular)}</s>}
         </div>
         <a className="buy" href={o.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות <span aria-hidden="true">←</span></a>
@@ -204,10 +212,11 @@ function App() {
           {isWatched(o) ? "♥ נשמר להתראה" : "♡ שמור להתראת מחיר"}
         </button>
       </div>
-    </article>
+    </m.article>
   );
 
   return (
+    <LazyMotion features={domAnimation} strict><MotionConfig reducedMotion="user">
     <div className="page">
       <header className="topbar">
         <a className="brand" href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
@@ -223,7 +232,7 @@ function App() {
       </header>
 
       <section className="hero">
-        <div className="hero-inner">
+        <m.div className="hero-inner" {...rise}>
           <div className="ornament" aria-hidden="true"><span /><i>◆</i><span /></div>
           <p className="eyebrow">12 חנויות · מחיר אחד מנצח</p>
           <h1>הספר שאתם רוצים.<br /><em>במחיר שלא צריך לנחש.</em></h1>
@@ -248,10 +257,10 @@ function App() {
           </div>
           <div className="chips" aria-label="חיפושים פופולריים">
             <span className="chips-label">פופולרי:</span>
-            {CHIPS.map((c) => <button key={c} onClick={() => search(c)}>{c}</button>)}
+            {CHIPS.map((c) => <m.button key={c} whileTap={{ scale: 0.96 }} onClick={() => search(c)}>{c}</m.button>)}
           </div>
           <div className="proof" aria-label="נתוני האתר">
-            <div><b>12</b><span>חנויות נבדקות</span></div>
+            <div><b><NumberFlow value={12} locales="he-IL" /></b><span>חנויות נבדקות</span></div>
             <div><b>חי</b><span>מחירים בזמן אמת</span></div>
             <div><b>₪0</b><span>בלי הרשמה ותשלום</span></div>
           </div>
@@ -260,8 +269,8 @@ function App() {
             <li><Icon d="M20 6 9 17l-5-5" size={16} /> בלי הרשמה ובלי תשלום</li>
             <li><Icon d="M20 6 9 17l-5-5" size={16} /> קנייה ישירה בחנות</li>
           </ul>
-        </div>
-        <aside className="hero-visual" aria-hidden="true">
+        </m.div>
+        <m.aside className="hero-visual" aria-hidden="true" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}>
           <div className="hero-card">
             <div className="hero-card-head">
               <span className="hero-card-tag">הזול ביותר ראשון</span>
@@ -278,7 +287,7 @@ function App() {
           </div>
           <div className="hero-float f1">✓ במלאי</div>
           <div className="hero-float f2">בלי הרשמה</div>
-        </aside>
+        </m.aside>
       </section>
 
       <section className="store-strip" id="stores" aria-label="חנויות שנבדקות">
@@ -320,7 +329,7 @@ function App() {
                       </div>
                     </div>
                     <div className="row-side">
-                      <div className="price-row"><span className="price">{fmt(w.lastPrice ?? w.price)}</span>
+                      <div className="price-row"><Price className="price" value={w.lastPrice ?? w.price} />
                         {w.lastPrice && w.lastPrice !== w.price && <s>{fmt(w.price)}</s>}</div>
                       <a className="buy" href={w.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות ←</a>
                       <button type="button" className="save-btn on" onClick={() => setWatch(watch.filter((x) => x.url !== w.url))}>הסר</button>
@@ -377,10 +386,10 @@ function App() {
             </div>
 
             <div className="summary">
-              <div className="stat gold"><span>הזול ביותר</span><b>{cheapest ? fmt(cheapest) : "—"}</b></div>
-              <div className="stat"><span>מחיר חציוני</span><b>{median ? fmt(median) : "—"}</b></div>
-              <div className="stat"><span>הצעות</span><b>{offers.length}</b></div>
-              <div className="stat"><span>חנויות</span><b>{data.storesChecked.length}</b></div>
+              <m.div className="stat gold" {...rise}><span>הזול ביותר</span><b><Price value={cheapest} /></b></m.div>
+              <m.div className="stat" {...rise} transition={{ ...rise.transition, delay: 0.04 }}><span>מחיר חציוני</span><b><Price value={median} /></b></m.div>
+              <m.div className="stat" {...rise} transition={{ ...rise.transition, delay: 0.08 }}><span>הצעות</span><b><NumberFlow value={offers.length} locales="he-IL" /></b></m.div>
+              <m.div className="stat" {...rise} transition={{ ...rise.transition, delay: 0.12 }}><span>חנויות</span><b><NumberFlow value={data.storesChecked.length} locales="he-IL" /></b></m.div>
             </div>
 
             <div className="filters">
@@ -431,7 +440,7 @@ function App() {
                       </div>
                       <div className="group-best">
                         <span>הזול ביותר למהדורה זו</span>
-                        <b>{fmt(g.best.price)}</b>
+                        <b><Price value={g.best.price} /></b>
                         {g.best.total != null && <small>כולל משלוח {fmt(g.best.total)}</small>}
                       </div>
                     </header>
@@ -443,7 +452,7 @@ function App() {
               </section>
             )}
             {view === "list" && best && (
-              <article className="best-card">
+              <m.article className="best-card" {...rise}>
                 <div className="best-badge">◆ המחיר הזול ביותר ◆</div>
                 <div className="best-thumb">
                   <BookImg src={best.image} />
@@ -458,12 +467,12 @@ function App() {
                 </div>
                 <div className="best-side">
                   <div className="price-row">
-                    <span className="price big">{fmt(best.price)}</span>
+                    <Price className="price big" value={best.price} />
                     {best.regular && best.regular > best.price && <s>{fmt(best.regular)}</s>}
                   </div>
                   <a className="buy gold" href={best.url} target="_blank" rel="noopener noreferrer">לקנייה בחנות <span aria-hidden="true">←</span></a>
                 </div>
-              </article>
+              </m.article>
             )}
 
             {view === "list" && (
@@ -486,6 +495,7 @@ function App() {
         </div>
       </footer>
     </div>
+    </MotionConfig></LazyMotion>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
